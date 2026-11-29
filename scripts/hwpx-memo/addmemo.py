@@ -112,6 +112,9 @@ for kind, start, end, k, m in sorted(ops, key=lambda o: -o[1]):
     out = out[:start] + "</hp:t>" + begin + "<hp:t>" + out[start:end] + "</hp:t>" + endc + "<hp:t>" + out[end:]
 
 out = out.replace("<hp:t></hp:t>", "<hp:t/>")
+# 메모 시각: 문서 순서·메모 길이에 따라 서로 다르게 (사람이 차례로 단 것처럼, 사용자 요청 2026-11-29)
+from retime import retime_xml
+out, _ = retime_xml(out, seed=src, end=now)
 ET.fromstring(out.encode("utf8"))  # XML이 깨지지 않았는지 확인
 
 with zipfile.ZipFile(dst, "w") as zout:
