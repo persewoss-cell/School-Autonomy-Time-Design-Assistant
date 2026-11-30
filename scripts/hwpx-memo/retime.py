@@ -25,9 +25,11 @@ def durations(blocks, seed):
         out.append(rnd.randint(40, 120) + int(n * rnd.uniform(1.0, 1.4)))
     return out
 
-def retime_xml(xml, start=None, seed=None, end=None):
-    """end를 주면 마지막 메모가 그 시각에 끝나도록 거꾸로 맞춘다 (새로 단 메모용)"""
-    blocks = MEMO.findall(xml)
+def retime_xml(xml, start=None, seed=None, end=None, only=None):
+    """end를 주면 마지막 메모가 그 시각에 끝나도록 거꾸로 맞춘다 (새로 단 메모용).
+    only를 주면 그 id의 메모만 바꾼다(다른 사람 메모의 시각은 그대로)."""
+    keep = lambda b: only is None or re.search(r'fieldBegin id="(\d+)"', b).group(1) in only
+    blocks = [b for b in MEMO.findall(xml) if keep(b)]
     if not blocks:
         return xml, []
     if end is not None:
@@ -43,7 +45,10 @@ def retime_xml(xml, start=None, seed=None, end=None):
     times, it = [], iter(range(len(blocks)))
     def fix(m):
         nonlocal t
-        i = next(it); b = m.group(0)
+        b = m.group(0)
+        if not keep(b):
+            return b
+        i = next(it)
         if i > 0:
             t += durs[i]
         iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))

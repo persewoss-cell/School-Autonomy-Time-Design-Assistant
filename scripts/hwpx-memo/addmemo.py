@@ -2,7 +2,7 @@
 """한글(hwpx) 문서에 메모를 넣는다. 한글이 저장한 메모 구조(fieldBegin type=MEMO + subList)를 그대로 따른다.
 사용: python3 -I addmemo.py 원본.hwpx 결과.hwpx 학년 [--dry]
 """
-import re, sys, zipfile, random, time, json
+import re, sys, zipfile, random, time, json, calendar
 from xml.sax.saxutils import escape
 import xml.etree.ElementTree as ET
 
@@ -54,6 +54,8 @@ def para(text, first):
             f'<hp:run charPrIDRef="{CHAR_PR}"><hp:t>{escape(text)}</hp:t></hp:run></hp:p>')
 
 base_id = random.randint(1_400_000_000, 1_900_000_000)
+# 문서에 이미 메모가 있으면(다른 사람 메모) 번호가 겹치지 않게 그 수만큼 밀고, 그 메모의 시각은 건드리지 않는다
+n0 = len(re.findall(r'<hp:fieldBegin [^>]*type="MEMO"', xml))
 field_id = 623209829  # 한글 메모 필드의 고정 종류 번호 (한글 12·13이 저장한 파일 모두 같음)
 hdr = zin.read("Contents/header.xml").decode("utf8")
 ms = re.search(r'<hh:style id="(\d+)" type="PARA" name="메모"[^>]*paraPrIDRef="(\d+)" charPrIDRef="(\d+)"', hdr)
@@ -99,10 +101,10 @@ for kind, start, end, k, m in sorted(ops, key=lambda o: -o[1]):
     if "--oneline" in opt:
         lines = [m["tag"]]
     sub = "".join(para(t, i == 0) for i, t in enumerate(lines))
-    begin = (f'<hp:ctrl><hp:fieldBegin id="{bid}" type="MEMO" name="" editable="1" dirty="1" zorder="{k}" fieldid="{field_id}">'
+    begin = (f'<hp:ctrl><hp:fieldBegin id="{bid}" type="MEMO" name="" editable="1" dirty="1" zorder="{k + n0}" fieldid="{field_id}">'
              f'<hp:parameters cnt="7" name=""><hp:integerParam name="Prop">0</hp:integerParam>'
-             f'<hp:stringParam name="Command">MEMO/65535/{k}/{lo}/{hi}/{AUTHOR}/\\;;</hp:stringParam>'
-             f'<hp:stringParam name="ID">memo{k}</hp:stringParam><hp:integerParam name="Number">{k}</hp:integerParam>'
+             f'<hp:stringParam name="Command">MEMO/65535/{k + n0}/{lo}/{hi}/{AUTHOR}/\\;;</hp:stringParam>'
+             f'<hp:stringParam name="ID">memo{k + n0}</hp:stringParam><hp:integerParam name="Number">{k + n0}</hp:integerParam>'
              f'<hp:stringParam name="Author">{AUTHOR}</hp:stringParam><hp:stringParam name="MemoShapeIDRef">65535</hp:stringParam>'
              f'<hp:stringParam name="CreateDateTime">{iso}</hp:stringParam></hp:parameters>'
              f'<hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="TOP" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">'
@@ -114,7 +116,8 @@ for kind, start, end, k, m in sorted(ops, key=lambda o: -o[1]):
 out = out.replace("<hp:t></hp:t>", "<hp:t/>")
 # 메모 시각: 문서 순서·메모 길이에 따라 서로 다르게 (사람이 차례로 단 것처럼, 사용자 요청 2026-11-29)
 from retime import retime_xml
-out, _ = retime_xml(out, seed=src, end=now)
+end_t = calendar.timegm(time.strptime(opt["--end"], "%Y-%m-%dT%H:%M:%SZ")) if "--end" in opt else now  # 여러 파일을 이어서 달 때 --end로 끝 시각 지정
+out, _ = retime_xml(out, seed=src, end=end_t, only={str(base_id + k) for _, _, k, _ in targets})
 ET.fromstring(out.encode("utf8"))  # XML이 깨지지 않았는지 확인
 
 with zipfile.ZipFile(dst, "w") as zout:
