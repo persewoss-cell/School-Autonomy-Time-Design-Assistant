@@ -22,7 +22,7 @@ function FastContact({ what, onClose }: { what: string; onClose: () => void }) {
       }
     >
       <p>
-        {what}을 <b>나이스 업무메일 또는 메신저</b>로 <b>광양중동초등학교 강형권·강지훈 선생님</b>께 알려 주시면 더 빠르게 처리할 수 있어요.
+        {what}을 <b>나이스 업무메일 또는 메신저</b>로 <b>광양중동초등학교 강형권 선생님</b>께 알려 주시면 더 빠르게 처리할 수 있어요.
       </p>
     </Modal>
   );
