@@ -49,6 +49,8 @@ export interface Me {
   user: { id: string; region: string; schoolName: string; role: "teacher" | "admin"; status: string; mustChangePassword: boolean } | null;
   /** 관리자가 이 학교로 들어가 보는 중 */
   acting?: { adminSchool: string } | null;
+  /** 로그인 없이 체험하기 허용 (관리자 설정, 없으면 막힘) */
+  allowTrial?: boolean;
 }
 
 /** 로그인 없이 세는 숫자 (방문자·체험하기). 누가 했는지는 보내지 않는다. 실패해도 무시 */

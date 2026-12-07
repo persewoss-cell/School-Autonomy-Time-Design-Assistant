@@ -19,6 +19,8 @@ import {
   deleteUserByAdmin,
   deleteDesignByAdmin,
   listAllDesignsForAdmin,
+  getSettings,
+  updateSettingsByAdmin,
 } from "./services";
 import { createSessionToken, readSessionToken } from "./session";
 
@@ -327,5 +329,27 @@ describe("관리자 비밀번호 관리", () => {
     expect((await login(repo, "광양마동초등학교", "newpass12")).id).toBe(t.id);
     await expect(login(repo, "광양마동초등학교", "password1")).rejects.toThrow();
     await expect(setPasswordByAdmin(repo, t, admin.id, { password: "newpass12", passwordConfirm: "newpass12" })).rejects.toThrow("관리자만");
+  });
+});
+
+describe("앱 설정: 로그인 없이 체험하기 스위치", () => {
+  it("기본은 꺼짐(로그인해야 씀)", async () => {
+    const { repo } = await setup();
+    expect(await getSettings(repo)).toEqual({ allowTrial: false });
+  });
+  it("관리자만 켜고 끌 수 있고, 바꾼 내용은 기록에 남는다", async () => {
+    const { repo, admin, t } = await setup();
+    await expect(updateSettingsByAdmin(repo, t, { allowTrial: true })).rejects.toThrow("관리자만");
+    expect(await updateSettingsByAdmin(repo, admin, { allowTrial: true })).toEqual({ allowTrial: true });
+    expect(await getSettings(repo)).toEqual({ allowTrial: true });
+    expect(await updateSettingsByAdmin(repo, admin, { allowTrial: false })).toEqual({ allowTrial: false });
+    const logs = await repo.logs.list(5);
+    expect(logs[0].detail).toBe("로그인 없이 체험하기 끔");
+    expect(logs[1].detail).toBe("로그인 없이 체험하기 켬");
+  });
+  it("값이 참/거짓이 아니면 거절", async () => {
+    const { repo, admin } = await setup();
+    await expect(updateSettingsByAdmin(repo, admin, { allowTrial: "yes" })).rejects.toThrow("올바르지");
+    await expect(updateSettingsByAdmin(repo, admin, null)).rejects.toThrow("올바르지");
   });
 });

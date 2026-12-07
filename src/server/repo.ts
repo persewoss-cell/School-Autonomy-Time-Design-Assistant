@@ -98,6 +98,16 @@ export interface LogEntry {
 
 export type DesignSummary = Omit<DesignRecord, "doc">;
 
+/**
+ * 앱 전체 설정 (관리자 화면에서 바꿈).
+ * allowTrial: 로그인하지 않은 사람도 '체험하기'로 설계·시수 점검을 써 볼 수 있는지.
+ * 2026-12-07 사용자 결정: 기본은 막음(로그인해야 씀), 관리자가 스위치로 다시 열 수 있음.
+ */
+export interface AppSettings {
+  allowTrial: boolean;
+}
+export const DEFAULT_SETTINGS: AppSettings = { allowTrial: false };
+
 /** 학교(계정)별 시수 점검 화면 저장본. 학년도 × 학년 화면(3~6)마다 하나 */
 export interface HourCheckRecord {
   ownerId: string;
@@ -162,6 +172,10 @@ export interface Repo {
     /** 모든 날짜 (하루 2개뿐이라 작음) */
     all(): Promise<DailyCounter[]>;
   };
+  settings: {
+    get(): Promise<AppSettings>;
+    set(patch: Partial<AppSettings>): Promise<AppSettings>;
+  };
   /** DB 사용량(바이트): 데이터 + 인덱스 */
   storageBytes(): Promise<number>;
   examples: {
@@ -190,6 +204,7 @@ export function memoryRepo(): Repo {
   const counters: DailyCounter[] = [];
   const hourChecks: HourCheckRecord[] = [];
   const examples: { meta: ExampleFile; data: Buffer }[] = [];
+  let settings: AppSettings = { ...DEFAULT_SETTINGS };
   let seq = 0;
   const id = () => `m${++seq}`;
   const summary = ({ doc: _doc, ...rest }: DesignRecord): DesignSummary => rest;
@@ -274,6 +289,13 @@ export function memoryRepo(): Repo {
         else counters.push({ day, key, n: 1 });
       },
       all: async () => counters.map((c) => ({ ...c })),
+    },
+    settings: {
+      get: async () => ({ ...settings }),
+      set: async (patch) => {
+        settings = { ...settings, ...patch };
+        return { ...settings };
+      },
     },
     storageBytes: async () =>
       JSON.stringify({ users, designs, versions, logs, hourChecks }).length + examples.reduce((t, e) => t + e.data.length, 0),

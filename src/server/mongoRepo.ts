@@ -1,7 +1,7 @@
 import "server-only";
 import { ObjectId, type Db, type WithId, type Document } from "mongodb";
 import { nameKey } from "@/validation/names";
-import { MAX_VERSIONS, type CounterKey, type DesignRecord, type DesignSummary, type ExampleFile, type HourCheckRecord, type LogEntry, type Repo, type User } from "./repo";
+import { DEFAULT_SETTINGS, MAX_VERSIONS, type CounterKey, type DesignRecord, type DesignSummary, type ExampleFile, type HourCheckRecord, type LogEntry, type Repo, type User } from "./repo";
 
 /**
  * MongoDB 저장소. 컬렉션: users, designs, designVersions, hourChecks, activityLogs
@@ -148,6 +148,17 @@ export function mongoRepo(db: Db): Repo {
         await db.collection("dailyCounters").updateOne({ day, key }, { $inc: { n: 1 } }, { upsert: true });
       },
       all: async () => (await db.collection("dailyCounters").find().toArray()).map((d) => ({ day: String(d.day), key: d.key as CounterKey, n: Number(d.n) || 0 })),
+    },
+    settings: {
+      get: async () => {
+        const d = await db.collection<{ _id: string; allowTrial?: boolean }>("appSettings").findOne({ _id: "app" });
+        return { ...DEFAULT_SETTINGS, ...(d ? { allowTrial: !!d.allowTrial } : {}) };
+      },
+      set: async (patch) => {
+        await db.collection<{ _id: string }>("appSettings").updateOne({ _id: "app" }, { $set: patch }, { upsert: true });
+        const d = await db.collection<{ _id: string; allowTrial?: boolean }>("appSettings").findOne({ _id: "app" });
+        return { ...DEFAULT_SETTINGS, ...(d ? { allowTrial: !!d.allowTrial } : {}) };
+      },
     },
     storageBytes: async () => {
       const s = await db.command({ dbStats: 1 });

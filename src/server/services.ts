@@ -5,7 +5,7 @@ import { REGION_VALUES } from "@/domain/regions";
 import { checklistResults, validateDesign, withoutDismissed } from "@/validation/design";
 import { checkBasicHours, sameSemesterOthers, type SemesterOthers } from "@/validation/hours";
 import { bandStatus, checkKey, isViewGrade, type Checks, type HourCheck } from "@/domain/hoursView";
-import { DB_LIMIT_BYTES, type DesignRecord, type DesignSummary, type Repo, type User } from "./repo";
+import { DB_LIMIT_BYTES, type AppSettings, type DesignRecord, type DesignSummary, type Repo, type User } from "./repo";
 
 /** 서비스 계층: 로그인·저장·권한 규칙. 저장소(repo)만 바꾸면 테스트할 수 있다. */
 
@@ -361,6 +361,21 @@ export async function listAllDesignsForAdmin(repo: Repo) {
 }
 
 /** 관리자: 사용자 상태·권한 바꾸기 (자기 자신은 못 바꿈) */
+/** 앱 설정 읽기 (누구나: 로그인 화면·버튼이 체험하기 허용 여부를 알아야 함) */
+export async function getSettings(repo: Repo): Promise<AppSettings> {
+  return repo.settings.get();
+}
+
+/** 앱 설정 바꾸기 (관리자만). 바꾼 내용은 활동 기록에 남긴다 */
+export async function updateSettingsByAdmin(repo: Repo, admin: User, input: unknown): Promise<AppSettings> {
+  if (admin.role !== "admin") throw new ServiceError(403, "관리자만 할 수 있습니다.");
+  const parsed = z.object({ allowTrial: z.boolean() }).safeParse(input);
+  if (!parsed.success) throw new ServiceError(400, "설정 값이 올바르지 않습니다.");
+  const next = await repo.settings.set(parsed.data);
+  await repo.logs.add({ kind: "admin", userId: admin.id, school: admin.schoolName, detail: `로그인 없이 체험하기 ${next.allowTrial ? "켬" : "끔"}` });
+  return next;
+}
+
 export async function updateUserByAdmin(
   repo: Repo,
   admin: User,

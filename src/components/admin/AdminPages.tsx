@@ -19,6 +19,7 @@ import { CheckCircleIcon, ICON_BTN, OpenNewIcon, SearchIcon } from "../icons";
 import { BulkUsers } from "./BulkUsers";
 import { SearchBox } from "../SearchBox";
 import { SeedButton } from "./SeedButton";
+import { TrialSwitch } from "./TrialSwitch";
 import { UsageStatsButton } from "./UsageStatsModal";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { Issue } from "@/validation/types";
@@ -106,6 +107,7 @@ export function AdminDashboard() {
       <div className="flex justify-end">
         <SeedButton />
       </div>
+      <TrialSwitch />
       {/* 누르면 해당 목록으로 이동 */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatLink href="/admin/users" label="가입 학교" value={data.users.total} sub={data.users.pending ? `승인 대기 ${data.users.pending}` : "승인 대기 없음"} alert={data.users.pending > 0} />
