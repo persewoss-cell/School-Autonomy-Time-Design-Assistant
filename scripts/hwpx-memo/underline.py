@@ -5,7 +5,7 @@
 - find는 본문 <hp:t> 한 칸 안에 있어야 한다(메모 내용 칸은 세지 않음). nth는 그 글자가 든 칸 중 몇 번째인지.
 - 원래 글자 모양을 복사해 기울임·밑줄만 더한 글자 모양(charPr)을 새로 만든다.
 - 바꾼 문단의 <hp:linesegarray>는 지운다(한글이 다시 계산)."""
-import re, sys, zipfile, json
+import re, sys, zipfile, json, os
 from xml.sax.saxutils import escape
 import xml.etree.ElementTree as ET
 
@@ -43,7 +43,8 @@ report = []
 for it in items:
     want = escape(it["find"]); nth = it.get("nth", 1)
     rng = memo_ranges(xml)
-    hits = [m for m in re.finditer(r"<hp:t>([^<]*)</hp:t>", xml)
+    pat = r"<hp:t>(.*?)</hp:t>" if os.environ.get("MEMO_TAGGED") else r"<hp:t>([^<]*)</hp:t>"  # 변경 추적 표시가 섞인 칸도 찾기
+    hits = [m for m in re.finditer(pat, xml, re.S)
             if want in m.group(1) and not any(a <= m.start() < b for a, b in rng)]
     if len(hits) < nth:
         report.append(("없음", it["find"])); continue

@@ -18,6 +18,10 @@ opt = {a.split("=")[0]: (a.split("=")[1] if "=" in a else True) for a in sys.arg
 zin = zipfile.ZipFile(src)
 xml = zin.read("Contents/section0.xml").decode("utf8")
 T = re.compile(r"<hp:t>([^<]*)</hp:t>")
+# 변경 내용 추적(insertBegin/deleteBegin 표시)이 글자 칸 안에 섞인 문서: MEMO_TAGGED=1 이면 그런 칸에서도 찾는다
+# (찾는 글자 자체에는 표시가 끼지 않아야 함. 지운 글자에 붙지 않도록 nth는 dump 대신 tagged 목록으로 확인)
+if os.environ.get("MEMO_TAGGED"):
+    T = re.compile(r"<hp:t>(.*?)</hp:t>", re.S)
 
 def unent(s):
     return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&apos;", "'").replace("&amp;", "&")
